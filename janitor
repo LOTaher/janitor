@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+
+"""
+    janitor - splatte.dev's file cleanup daemon
+    Copyright (C) 2025-2026 splatte.dev
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
+
+import asyncio
+import os
+import glob
+
+CONFIGURATION_PATH = "/etc/janitor.conf"
+CLEANUP_DIRS_DICT = {}
+
+def parse_configuration_file():
+    """
+    Parses the configuration file. The configuration file should contain "[path] [time in seconds]" seperated by new lines
+
+    Example:
+        /Users/lotaher/foo/ 86400
+        /Users/lotaher/bar/ 600
+    """
+    try:
+        with open(CONFIGURATION_PATH, "r") as f:
+            for line in f:
+                try:
+                    split = line[:-1].split(" ")
+                    path = split[0]
+                    if not os.path.isdir(path):
+                        print(f"Path: {path} in configuration file is an invalid directory")
+                        exit(1)
+                    if path == "/":
+                        print("Something went horribly wrong. '/' is not allowed")
+                        exit(1)
+                    time = split[1]
+                    if not time.isdigit():
+                        print(f"Time (in seconds): {time} in configuration file is invalid")
+                        exit(1)
+                except:
+                    print("Invalid configuration format. Should be '[path] [time in seconds]'")
+                    exit(1)
+                CLEANUP_DIRS_DICT[split[0]] = int(split[1])
+            f.close()
+
+    except FileNotFoundError:
+        print(f"File {CONFIGURATION_PATH} is missing")
+        exit(1)
+
+def remove_files(path):
+    files = glob.glob(f"{path}*")
+    if len(files) == 0:
+        print(f"janitor: no files to cleanup for {path}")
+    for f in files:
+        os.remove(f)
+        print(f"janitor: removed {f}")
+
+async def cleanup(path, time):
+    while True:
+        await asyncio.to_thread(remove_files, path)
+        await asyncio.sleep(time)
+
+async def main():
+    tasks = []
+    parse_configuration_file()
+    for path, time in CLEANUP_DIRS_DICT.items():
+        tasks.append(asyncio.create_task(cleanup(path, time)))
+
+    await asyncio.gather(*tasks)
+
+if __name__ == '__main__':
+    asyncio.run(main())
