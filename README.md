@@ -13,4 +13,4 @@ janitor requires a `janitor.conf` file that must be organized like the following
 
 where each line is in the form of `[path] [time in seconds]`.
 
-janitor's functionalitiy is subject to change without any notice. Updates will remain backwards compatible.
+janitor's functionality is subject to change without any notice. Updates will remain backwards compatible.
