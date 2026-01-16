@@ -21,6 +21,7 @@
 import asyncio
 import os
 import glob
+import shutil
 
 CONFIGURATION_PATH = "/etc/janitor.conf"
 CLEANUP_DIRS_DICT = {}
@@ -59,18 +60,22 @@ def parse_configuration_file():
         print(f"File {CONFIGURATION_PATH} is missing")
         exit(1)
 
-def remove_files(path):
-    files = glob.glob(f"{path}*")
-    if len(files) == 0:
-        print(f"janitor: no files to cleanup for {path}")
-    for f in files:
-        os.remove(f)
-        print(f"janitor: removed {f}")
+def remove_path(path):
+    path_entries = glob.glob(f"{path}*")
+    if len(path_entries) == 0:
+        print(f"janitor: no files or directories to cleanup for {path}")
+    for e in path_entries:
+        if os.path.isfile(e):
+            os.remove(e)
+            print(f"janitor: removed {e}")
+        elif os.path.isdir(e):
+            shutil.rmtree(e)
+            print(f"janitor: removed {e}/")
 
 async def cleanup(path, time):
     while True:
-        await asyncio.to_thread(remove_files, path)
         await asyncio.sleep(time)
+        await asyncio.to_thread(remove_path, path)
 
 async def main():
     tasks = []
